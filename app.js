@@ -29,9 +29,9 @@ function when(t){return new Date(t).toLocaleString('en-US',{timeZone:'America/Ch
 function view(){
   var v=(location.hash||'#home').slice(1);if(!$('v-'+v))v='home';
   if(v==='team'&&!(me&&me.boss))v='portal';
-  ['home','about','services','departments','portal','careers','contact','hq','policies','desk','log','team','order','track','orders','wallet'].forEach(function(n){$('v-'+n).hidden=n!==v});
+  ['home','about','services','departments','portal','careers','contact','hq','policies','desk','log','team','order','track','orders','wallet','shop'].forEach(function(n){$('v-'+n).hidden=n!==v});
   $('menu').classList.remove('open');$('mb').setAttribute('aria-expanded','false');
-  if(v==='careers'||v==='contact')pub();if(v==='order'||v==='portal')loadBank();if(v==='orders')loadOrders(true);if(me&&['portal','departments','hq','careers'].indexOf(v)>=0)loadHq();
+  if(v==='careers'||v==='contact')pub();if(v==='order'||v==='portal'||v==='shop')loadBank();if(v==='orders')loadOrders(true);if(me&&['portal','departments','hq','careers'].indexOf(v)>=0)loadHq();
   Array.prototype.forEach.call(document.querySelectorAll('nav a'),function(a){a.classList.toggle('on',a.dataset.v===v)});
   if(v==='team')seats();if(v==='log'||v==='desk')drawLog();document.title=pageTitle();window.scrollTo(0,0)}
 function pageTitle(){return location.hash==='#portal'?'Prestige Portal':title}
@@ -61,10 +61,10 @@ async function enter(){
   $('desk-locked').hidden=true;$('hq-locked').hidden=true;$('hq-in').hidden=false;$('mine').hidden=false;
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){if(x.id!=='boss')x.hidden=!me.boss});
   $('top-sign').textContent='Prestige Portal';
-  $('p-hi').textContent='Welcome, '+(me.boss?'Owner':me.name);$('p-sub').textContent=me.boss?'ID number '+idOf(0)+'. Your team, calls and orders.':'ID number '+idOf(me.seat)+'. Seat '+me.seat+'. Clock in, take calls and work orders from here.';$('orders-link').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
+  $('p-hi').textContent='Welcome, '+(me.boss?'Owner':me.name);$('p-sub').textContent=me.boss?'ID number '+idOf(0)+'. Your team, calls and orders.':'ID number '+idOf(me.seat)+'. Seat '+me.seat+'. Clock in, take calls and work orders from here.';$('orders-link').hidden=false;$('shop-link').hidden=false;$('shop-locked').hidden=true;$('shop-in').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
   if(me.boss)await seats();
   label();lastLog='';lastHq='';await loadHq();await loadBank();await loadMine();tick();view()}
-function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTimeout(timer);incoming([]);$('login').hidden=false;$('inside').hidden=true;$('team-link').hidden=true;$('top-sign').textContent='Sign in';$('orders-link').hidden=true;$('bank').hidden=true;$('bankboss').hidden=true;bankData=null;wallet();$('orders-locked').hidden=false;$('orders').replaceChildren();lastOrders='';
+function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTimeout(timer);incoming([]);$('login').hidden=false;$('inside').hidden=true;$('team-link').hidden=true;$('top-sign').textContent='Sign in';$('orders-link').hidden=true;$('shop-link').hidden=true;$('shop-locked').hidden=false;$('shop-in').hidden=true;$('bank').hidden=true;$('bankboss').hidden=true;bankData=null;wallet();$('orders-locked').hidden=false;$('orders').replaceChildren();lastOrders='';
   $('desk-locked').hidden=false;$('hq-locked').hidden=false;$('hq-in').hidden=true;$('mine').hidden=true;lastHq='';
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){x.hidden=true});$('apps').replaceChildren();
   Array.prototype.forEach.call(document.querySelectorAll('[data-dept]'),function(x){x.textContent='Sign in to see who works here.'});$('log').replaceChildren(el('section','Sign in on the call desk to see calls.','card'));lastLog='';names();view()}
@@ -287,7 +287,7 @@ function isOpen(o){return o.status!=='Delivered'&&o.status!=='Canceled'}
 async function loadMine(){
   if(!me)return;var list,ai;try{list=await orderStaff('list');ai=await orderStaff('aistate')}catch(e){return}if(!me)return;
   var open=list.filter(isOpen);
-  $('ai-state').textContent=ai.on?'AI customers are placing orders (one every 2 to 6 minutes while someone is signed in, up to 12 open).':'AI customer orders are off.';
+  $('ai-state').textContent=ai.on?'AI customers are placing orders (one every 2 to 6 minutes while someone is signed in, up to 10 open per worker).':'AI customer orders are off.';
   $('ai-toggle').hidden=!me.boss;$('ai-toggle').textContent=ai.on?'Turn AI orders off':'Turn AI orders on';$('ai-toggle').onclick=async function(){try{await orderStaff('ai',{on:!ai.on});await loadMine()}catch(e){$('ai-state').textContent=e.message}};
   $('my-title').textContent=me.boss?'Orders by worker':'My orders';
   var rows=me.boss?team.map(function(p){return row(p.name,open.filter(function(o){return o.seat===p.seat}).length+' open')}):open.filter(function(o){return o.seat===me.seat}).map(function(o){return row(o.item,o.status+' \u00b7 '+o.tracking+(o.eta?' \u00b7 due '+day(o.eta):''))});
@@ -311,8 +311,19 @@ async function loadBank(){
   $('breaks').hidden=!!on;$('endbreak').hidden=!on;
   if(!me.boss&&!paused)$('state').textContent=on?'You are on a break. No calls until it ends.':'You are available. Keep this page open to get calls.';
   fill('m-history',d.history.map(function(x){return row((x.amount>0?'+':'')+x.amount,x.reason+' \u00b7 '+when(x.created_at))}),'No work money yet.');
+  drawShop(d,on);
   if(d.team){fill('m-team',d.team.map(function(p){return row(p.name,p.balance+' work money'+(p.on_break?' \u00b7 on break':''))}),'No workers yet.');
     if(document.activeElement!==$('m-seat')){var cur=$('m-seat').value;$('m-seat').replaceChildren.apply($('m-seat'),d.team.map(function(p){var o=el('option',p.name);o.value=p.seat;return o}));if(cur)$('m-seat').value=cur}}}
+var SHOP=[['Cold drink',10,'\ud83e\udd64'],['Snack box',15,'\ud83c\udf7f'],['Pizza lunch',40,'\ud83c\udf55'],['Gold name badge',60,'\ud83c\udfc5'],['Headset upgrade',80,'\ud83c\udfa7'],['PSC T-shirt',100,'\ud83d\udc55'],['PSC hoodie',150,'\ud83e\udde5']];
+function drawShop(d){
+  $('shop-balance').textContent=me.boss?'Workers buy these with the work money they earn.':'Your work money: '+d.balance;
+  $('shop-items').replaceChildren.apply($('shop-items'),SHOP.map(function(it){
+    var c=el('div',null,'item');c.append(el('i',it[2]),el('b',it[0]),el('span',it[1]+' work money'));
+    if(!me.boss){var short=d.balance<it[1],b=btn(short?'Need '+(it[1]-d.balance)+' more':'Buy',async function(){b.disabled=true;try{await bank('buy',{item:it[0]});$('shop-status').textContent='You got: '+it[0]+'.'}catch(e){$('shop-status').textContent=e.message}b.blur();await loadBank()});b.disabled=short;c.append(b)}
+    return c}));
+  var owned=d.owned||{};
+  $('shop-mine-title').textContent=me.boss?'Latest purchases':'My stuff';
+  fill('shop-mine',me.boss?(d.shopped||[]).map(function(x){return row(x.name,x.item+' \u00b7 '+when(x.at))}):Object.keys(owned).map(function(k){return row(k,'x'+owned[k])}),me.boss?'Nothing bought yet.':'You have not bought anything yet.')}
 Array.prototype.forEach.call(document.querySelectorAll('[data-break]'),function(b){b.onclick=async function(){try{await bank('break',{minutes:+b.dataset.break});$('m-status').textContent='Enjoy your break.'}catch(e){$('m-status').textContent=e.message}loadBank()}});
 $('endbreak').onclick=async function(){try{await bank('endbreak');$('m-status').textContent='Welcome back.'}catch(e){$('m-status').textContent=e.message}loadBank()};
 $('mf').onsubmit=async function(e){e.preventDefault();try{await bank('adjust',{seat:+$('m-seat').value,amount:parseInt($('m-amount').value,10),reason:$('m-reason').value});$('m-amount').value='';$('m-reason').value='';$('mf-status').textContent='Updated.'}catch(x){$('mf-status').textContent=x.message}loadBank()};

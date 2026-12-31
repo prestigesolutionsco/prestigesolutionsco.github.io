@@ -9,7 +9,7 @@
 <meta property="og:image" content="https://prestigesolutionsco.github.io/crest.jpg">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=11">
+<link rel="stylesheet" href="style.css?v=12">
 </head>
 <body>
 <header>
@@ -17,7 +17,7 @@
     <a class="logo" href="#home"><img src="icon.png" alt="PSC crest"><span>Prestige Solutions <small>Co</small></span></a>
     <span class="right"><button type="button" id="mb" aria-expanded="false">&#9776; Menu</button><a class="signin" href="#portal" id="top-sign">Sign in</a></span>
   </div>
-  <nav id="menu"><a href="#home" data-v="home">Home</a><a href="#about" data-v="about">About Us</a><a href="#services" data-v="services">Our Services</a><a href="#order" data-v="order">Place an Order</a><a href="#track" data-v="track">Track a Package</a><a href="#wallet" data-v="wallet">Wallet</a><a href="#departments" data-v="departments">Departments</a><a href="#portal" data-v="portal">Prestige Portal</a><a href="#careers" data-v="careers">Careers</a><a href="#contact" data-v="contact">Contact Us</a><a href="#hq" data-v="hq">PSC Headquarters</a><a href="#policies" data-v="policies">Company Policies</a><a href="#desk" data-v="desk">Call Desk</a><a href="#log" data-v="log">Call Log</a><a href="#orders" data-v="orders" id="orders-link" hidden>Orders</a><a href="#team" data-v="team" id="team-link" hidden>Our 25 Seats</a></nav>
+  <nav id="menu"><a href="#home" data-v="home">Home</a><a href="#about" data-v="about">About Us</a><a href="#services" data-v="services">Our Services</a><a href="#order" data-v="order">Place an Order</a><a href="#track" data-v="track">Track a Package</a><a href="#wallet" data-v="wallet">Wallet</a><a href="#shop" data-v="shop" id="shop-link" hidden>Worker Shop</a><a href="#departments" data-v="departments">Departments</a><a href="#portal" data-v="portal">Prestige Portal</a><a href="#careers" data-v="careers">Careers</a><a href="#contact" data-v="contact">Contact Us</a><a href="#hq" data-v="hq">PSC Headquarters</a><a href="#policies" data-v="policies">Company Policies</a><a href="#desk" data-v="desk">Call Desk</a><a href="#log" data-v="log">Call Log</a><a href="#orders" data-v="orders" id="orders-link" hidden>Orders</a><a href="#team" data-v="team" id="team-link" hidden>Our 25 Seats</a></nav>
 </header>
 
 <main>
@@ -49,6 +49,7 @@
 <div id="v-order" hidden><section class="head"><h2>Place an order</h2><p>Practice orders only. You pay with a practice card from the PSC Wallet. No real money, nothing ships. Use made-up details.</p></section>
 <section class="card narrow"><form id="of"><label>Your first name (or a made-up one)<input id="o-name" maxlength="60" required></label><label>What do you want to order?<input id="o-item" maxlength="200" required></label><label>Size<select id="o-size"><option value="Small">Small: $10</option><option value="Medium">Medium: $20</option><option value="Large">Large: $40</option></select></label><label>Pay with<select id="o-card"></select></label><p class="note"><a href="#wallet">Open my wallet</a></p><label>Notes (no addresses or private info)<textarea id="o-note" rows="3" maxlength="500"></textarea></label><button class="btn">Pay and place order</button></form><p id="o-status" role="status"></p><div id="o-done" hidden><p>Your tracking number. Save it:</p><h2 id="o-code"></h2><button class="btn outline" type="button" id="o-go">Track this package</button></div></section></div>
 <div id="v-wallet" hidden><section class="head"><h2>Wallet</h2><p>5 practice cards. Pretend money only: these are not real cards and cannot be used anywhere else.</p></section><div id="cards" class="cards"></div></div>
+<div id="v-shop" hidden><section class="head"><h2>Worker Shop</h2><p>Spend the work money you earn. It is pretend: nothing here costs real money or gets shipped.</p></section><section class="card" id="shop-locked"><p>Sign in to shop.</p><a class="btn" href="#portal">Employee login</a></section><div id="shop-in" hidden><section class="card"><p id="shop-balance"></p><p id="shop-status" role="status"></p><div id="shop-items" class="shop"></div><p class="note">Breaks are on your Prestige Portal under Work money.</p></section><section class="card"><h2 id="shop-mine-title">My stuff</h2><div id="shop-mine"></div></section></div></div>
 <div id="v-track" hidden><section class="head"><h2>Track a package</h2></section>
 <section class="card narrow"><form id="tf"><label>Tracking number<input id="t-code" maxlength="20" required placeholder="PSC-XXXXXXXXXX" autocapitalize="characters" spellcheck="false"></label><button class="btn">Track</button></form><p id="t-status" role="status"></p><div id="t-result"></div></section></div>
 <div id="v-orders" hidden><section class="head"><h2>Orders and packages</h2><p>Work the practice orders: change the status, say where the package is and leave the customer an update.</p></section><section class="card" id="orders-locked"><a class="btn" href="#portal">Employee login</a></section><div id="orders"></div></div>
@@ -65,7 +66,7 @@
     <p class="note">Workers: the owner adds your name first. Owner: pick your name (or ID) and use your PMC password.</p>
   </section>
 <div id="mine" hidden>
-<section class="card"><h2 id="p-hi">Welcome</h2><p id="p-sub" class="note"></p><p class="hublinks"><a class="btn" href="#desk">Call desk</a> <a class="btn" href="#orders">Work orders</a> <a class="btn outline" href="#log">Call log</a> <a class="btn outline" href="#hq">Headquarters</a> <a class="btn outline boss" href="#team" hidden>Our 25 Seats</a> <button class="btn outline" type="button" id="p-out">Sign out</button></p></section>
+<section class="card"><h2 id="p-hi">Welcome</h2><p id="p-sub" class="note"></p><p class="hublinks"><a class="btn" href="#desk">Call desk</a> <a class="btn" href="#orders">Work orders</a> <a class="btn" href="#shop">Worker Shop</a> <a class="btn outline" href="#log">Call log</a> <a class="btn outline" href="#hq">Headquarters</a> <a class="btn outline boss" href="#team" hidden>Our 25 Seats</a> <button class="btn outline" type="button" id="p-out">Sign out</button></p></section>
 <section class="card"><h2 id="my-title">My orders</h2><p class="note" id="ai-state"></p><div id="my-orders"></div><p class="hublinks"><a class="btn outline" href="#orders">Open orders</a> <button class="btn outline" type="button" id="ai-toggle" hidden></button></p></section>
 <section class="card" id="bank" hidden><h2>Work money</h2><p id="m-balance"></p><p class="note">Earn 1 a minute on the clock (paid when you clock out), 5 for each new order while you are on the clock, 10 for a finished call and 25 for delivering an order.</p><div id="breaks"><button class="btn outline" type="button" data-break="5">5 min break: 20</button><button class="btn outline" type="button" data-break="15">15 min break: 50</button><button class="btn outline" type="button" data-break="30">30 min break: 90</button></div><button class="btn" type="button" id="endbreak" hidden>End my break</button><p class="note" id="m-status" role="status"></p><div id="m-history"></div></section>
 <section class="card" id="bankboss" hidden><h2>Workers' money</h2><div id="m-team"></div><form id="mf"><label>Worker<select id="m-seat" required></select></label><label>Amount (use a minus to take away)<input id="m-amount" type="number" required min="-10000" max="10000"></label><label>Reason<input id="m-reason" maxlength="100"></label><button class="btn">Update money</button><p class="note" id="mf-status" role="status"></p></form></section>
@@ -119,6 +120,6 @@
 
 <div id="pop" class="callbox" role="dialog" aria-label="Call" hidden></div>
 <footer><b>Prestige Solutions Co</b><span>&ldquo;Rise Together, Achieve More&rdquo;</span><span>&copy; 2026</span></footer>
-<script src="app.js?v=15" defer></script>
+<script src="app.js?v=16" defer></script>
 </body>
 </html>

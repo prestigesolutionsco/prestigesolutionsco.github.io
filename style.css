@@ -69,3 +69,5 @@ fieldset{border:0;margin:12px 0}legend{font-weight:700}fieldset .check{font-weig
 .trkbox h4{margin:14px 0 6px}.ev{display:flex;gap:12px;padding:6px 0}.ev time{flex:0 0 68px;color:#777;font-size:.85rem}.ev span{display:block;overflow-wrap:anywhere}
 .ordhead{max-width:520px;margin:24px auto 0;width:calc(100% - 32px);color:var(--gd)}
 .seat small{display:block;color:#777}
+.shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}.item{border:1px solid var(--line);border-radius:14px;padding:12px;text-align:center}.item i{display:block;font-size:2.2rem;font-style:normal}.item b,.item span{display:block}.item span{color:#777;margin-bottom:8px}.item .btn{padding-left:12px;padding-right:12px}.item .btn:disabled{opacity:.45}
+@media(max-width:440px){.signin{padding:0 8px;font-size:.85rem}}
