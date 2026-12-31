@@ -58,3 +58,4 @@ ul{padding-left:22px}li{margin:6px 0}
 .pcard b{font-size:21px}.pcard span{font-size:30px;font-weight:700}.pcard small{letter-spacing:1px}
 fieldset{border:0;margin:12px 0}legend{font-weight:700}fieldset .check{font-weight:400;margin:6px 0}
 #apply h3{margin-top:28px;border-bottom:2px solid var(--pale);padding-bottom:6px}
+.hublinks{display:flex;flex-wrap:wrap;gap:8px}.hublinks [hidden]{display:none}

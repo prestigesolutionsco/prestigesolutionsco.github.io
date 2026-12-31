@@ -33,7 +33,8 @@ function view(){
   $('menu').classList.remove('open');$('mb').setAttribute('aria-expanded','false');
   if(v==='careers'||v==='contact')pub();if(v==='order'||v==='portal')loadBank();if(v==='orders')loadOrders(true);if(me&&['portal','departments','hq','careers'].indexOf(v)>=0)loadHq();
   Array.prototype.forEach.call(document.querySelectorAll('nav a'),function(a){a.classList.toggle('on',a.dataset.v===v)});
-  if(v==='team')seats();if(v==='log'||v==='desk')drawLog();window.scrollTo(0,0)}
+  if(v==='team')seats();if(v==='log'||v==='desk')drawLog();document.title=pageTitle();window.scrollTo(0,0)}
+function pageTitle(){return location.hash==='#portal'?'Prestige Portal':title}
 window.addEventListener('hashchange',view);
 
 /* sign in */
@@ -47,7 +48,7 @@ $('lf').onsubmit=async function(e){
   e.preventDefault();$('le').textContent='Signing in...';
   var who=$('who').value,pw=$('pw').value,email=who;
   if(who==='owner'){email=$('ou').value.trim().toLowerCase()+'@pmc.example';if(new TextEncoder().encode(pw).length<6)pw+='#pmc-short'}
-  try{keep(await post('/auth/v1/token?grant_type=password',{email:email,password:pw}));await enter();$('pw').value='';$('le').textContent=''}
+  try{keep(await post('/auth/v1/token?grant_type=password',{email:email,password:pw}));await enter();$('pw').value='';$('le').textContent='';location.hash='#portal';view()}
   catch(x){sessionStorage.removeItem(STORE);$('le').textContent=x.status===400?'Wrong name or password.':x.message}};
 async function enter(){
   me=await rpc('me');$('login').hidden=true;$('inside').hidden=false;
@@ -55,13 +56,15 @@ async function enter(){
   $('boss').hidden=!me.boss;$('team-link').hidden=!me.boss;$('toggle').hidden=me.boss;$('pf').hidden=me.boss;$('clockbox').hidden=me.boss;$('af').hidden=!me.boss;
   $('desk-locked').hidden=true;$('hq-locked').hidden=true;$('hq-in').hidden=false;$('mine').hidden=false;
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){if(x.id!=='boss')x.hidden=!me.boss});
-  $('top-sign').textContent='My portal';$('orders-link').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
+  $('top-sign').textContent='Prestige Portal';
+  $('p-hi').textContent='Welcome, '+(me.boss?'Owner':me.name);$('p-sub').textContent=me.boss?'Your team, calls and orders.':'Seat '+me.seat+'. Clock in, take calls and work orders from here.';$('orders-link').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
   if(me.boss)await seats();
   label();lastLog='';lastHq='';await loadHq();await loadBank();tick();view()}
 function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTimeout(timer);incoming([]);$('login').hidden=false;$('inside').hidden=true;$('team-link').hidden=true;$('top-sign').textContent='Sign in';$('orders-link').hidden=true;$('bank').hidden=true;$('bankboss').hidden=true;bankData=null;wallet();$('orders-locked').hidden=false;$('orders').replaceChildren();lastOrders='';
   $('desk-locked').hidden=false;$('hq-locked').hidden=false;$('hq-in').hidden=true;$('mine').hidden=true;lastHq='';
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){x.hidden=true});$('apps').replaceChildren();
   Array.prototype.forEach.call(document.querySelectorAll('[data-dept]'),function(x){x.textContent='Sign in to see who works here.'});$('log').replaceChildren(el('section','Sign in on the call desk to see calls.','card'));lastLog='';names();view()}
+$('p-out').onclick=function(){$('out').click()};
 $('out').onclick=async function(){try{if(me&&!me.boss)await rpc('ring',{desk:'off'})}catch(e){}leave()};
 $('pf').onsubmit=async function(e){e.preventDefault();try{await post('/auth/v1/user',{password:$('np').value},await token(),'PUT');$('np').value='';$('ps').textContent='Password changed.'}catch(x){$('ps').textContent=x.message}};
 function label(){
@@ -74,7 +77,7 @@ document.addEventListener('pointerdown',function(){try{ctx=ctx||new (window.Audi
 function beep(){if(!ctx)return;[0,.45].forEach(function(d){var o=ctx.createOscillator(),g=ctx.createGain(),s=ctx.currentTime+d;o.frequency.value=d?660:880;g.gain.setValueAtTime(.25,s);g.gain.exponentialRampToValueAtTime(.001,s+.4);o.connect(g);g.connect(ctx.destination);o.start(s);o.stop(s+.4)})}
 function ring(yes){
   if(yes&&!ringer){beep();ringer=setInterval(beep,2000);document.title='\u260E Incoming call'}
-  if(!yes&&ringer){clearInterval(ringer);ringer=null;document.title=title}}
+  if(!yes&&ringer){clearInterval(ringer);ringer=null;document.title=pageTitle()}}
 function quiet(){if(rec){var r=rec;rec=null;r.onresult=r.onend=r.onerror=null;try{r.abort()}catch(e){}}if(window.speechSynthesis)speechSynthesis.cancel()}
 function incoming(list){
   if(live)return ring(false);
