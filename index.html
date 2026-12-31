@@ -9,7 +9,7 @@
 <meta property="og:image" content="https://prestigesolutionsco.github.io/crest.jpg">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
 </head>
 <body>
 <header>
@@ -55,12 +55,14 @@
 <div id="v-portal" hidden><section class="head"><h2>Prestige Portal</h2></section><section class="card narrow" id="login">
     <img class="crest" src="icon.png" alt=""><h2>Employee login</h2>
     <form id="lf">
-      <label>Who are you?<select id="who" required></select></label>
+      <label>Sign in with<select id="by"><option value="name">My name</option><option value="id">My ID number</option></select></label>
+      <label id="who-row">Who are you?<select id="who" required></select></label>
+      <label id="id-row" hidden>ID number<input id="idn" maxlength="10" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="PSC-1001"></label>
       <label>Password<input id="pw" type="password" maxlength="72" autocomplete="current-password" required></label>
       <button class="btn">Sign in</button>
     </form>
     <p class="note err" id="le" role="status"></p>
-    <p class="note">Workers: the owner adds your name first. Owner: use your PMC username and password.</p>
+    <p class="note">Workers: the owner adds your name first. Owner: pick your name (or ID) and use your PMC password.</p>
   </section>
 <div id="mine" hidden>
 <section class="card"><h2 id="p-hi">Welcome</h2><p id="p-sub" class="note"></p><p class="hublinks"><a class="btn" href="#desk">Call desk</a> <a class="btn" href="#orders">Work orders</a> <a class="btn outline" href="#log">Call log</a> <a class="btn outline" href="#hq">Headquarters</a> <a class="btn outline boss" href="#team" hidden>Our 25 Seats</a> <button class="btn outline" type="button" id="p-out">Sign out</button></p></section>
@@ -117,6 +119,6 @@
 
 <div id="pop" class="callbox" role="dialog" aria-label="Call" hidden></div>
 <footer><b>Prestige Solutions Co</b><span>&ldquo;Rise Together, Achieve More&rdquo;</span><span>&copy; 2026</span></footer>
-<script src="app.js?v=13" defer></script>
+<script src="app.js?v=14" defer></script>
 </body>
 </html>

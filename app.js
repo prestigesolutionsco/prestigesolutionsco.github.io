@@ -38,6 +38,8 @@ function pageTitle(){return location.hash==='#portal'?'Prestige Portal':title}
 window.addEventListener('hashchange',view);
 
 /* sign in */
+function idOf(seat){return 'PSC-'+(1000+(seat||0))}
+$('by').onchange=function(){var id=this.value==='id';$('who-row').hidden=id;$('id-row').hidden=!id;$('who').required=!id;$('idn').required=id;$('le').textContent=''};
 var people=[];
 async function names(){
   try{people=await post('/rest/v1/rpc/psc_names',{})}catch(e){$('le').textContent=e.message;return}
@@ -45,11 +47,13 @@ async function names(){
   $('who').replaceChildren.apply($('who'),opts.map(function(o){var x=el('option',o[1]);x.value=o[0];return x}))}
 $('lf').onsubmit=async function(e){
   e.preventDefault();$('le').textContent='Signing in...';
-  var who=$('who').value,pw=$('pw').value,email=who;
+  var who=$('who').value,pw=$('pw').value;
+  if($('by').value==='id'){var n=/^\s*(?:PSC[- ]?)?(\d{4})\s*$/i.exec($('idn').value),p=n&&people.filter(function(x){return 1000+x.seat===+n[1]})[0];who=p?p.login:n&&+n[1]===1000?'owner':'';if(!who){$('le').textContent='Wrong ID number or password.';return}}
+  var email=who;
   if(who==='owner')email='josh@pmc.example';
   if(new TextEncoder().encode(pw).length<6)pw+='#pmc-short';
   try{keep(await post('/auth/v1/token?grant_type=password',{email:email,password:pw}));await enter();$('pw').value='';$('le').textContent='';location.hash='#portal';view()}
-  catch(x){sessionStorage.removeItem(STORE);$('le').textContent=x.status===400?'Wrong name or password.':x.message}};
+  catch(x){sessionStorage.removeItem(STORE);$('le').textContent=x.status===400?($('by').value==='id'?'Wrong ID number or password.':'Wrong name or password.'):x.message}};
 async function enter(){
   me=await rpc('me');$('login').hidden=true;$('inside').hidden=false;
   $('hi').textContent=me.boss?'Owner desk':me.name+' \u00b7 Seat '+me.seat;
@@ -57,7 +61,7 @@ async function enter(){
   $('desk-locked').hidden=true;$('hq-locked').hidden=true;$('hq-in').hidden=false;$('mine').hidden=false;
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){if(x.id!=='boss')x.hidden=!me.boss});
   $('top-sign').textContent='Prestige Portal';
-  $('p-hi').textContent='Welcome, '+(me.boss?'Owner':me.name);$('p-sub').textContent=me.boss?'Your team, calls and orders.':'Seat '+me.seat+'. Clock in, take calls and work orders from here.';$('orders-link').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
+  $('p-hi').textContent='Welcome, '+(me.boss?'Owner':me.name);$('p-sub').textContent=me.boss?'ID number '+idOf(0)+'. Your team, calls and orders.':'ID number '+idOf(me.seat)+'. Seat '+me.seat+'. Clock in, take calls and work orders from here.';$('orders-link').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
   if(me.boss)await seats();
   label();lastLog='';lastHq='';await loadHq();await loadBank();await loadMine();tick();view()}
 function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTimeout(timer);incoming([]);$('login').hidden=false;$('inside').hidden=true;$('team-link').hidden=true;$('top-sign').textContent='Sign in';$('orders-link').hidden=true;$('bank').hidden=true;$('bankboss').hidden=true;bankData=null;wallet();$('orders-locked').hidden=false;$('orders').replaceChildren();lastOrders='';
@@ -157,12 +161,12 @@ async function seats(){
   var full=list.filter(function(s){return s.name});
   $('filled').textContent=full.length+' filled, '+(25-full.length)+' open. Tap a seat to add or change a worker.';
   $('seats').replaceChildren.apply($('seats'),list.map(function(s){
-    var b=btn('',function(){open(s)},'seat'+(s.name?'':' open'));b.append(el('b','Seat '+s.seat),el('span',s.name?s.name+(s.online?' \u00b7 on now':''):'Open'));return b}));
+    var b=btn('',function(){open(s)},'seat'+(s.name?'':' open'));b.append(el('b','Seat '+s.seat),el('small','ID '+idOf(s.seat)),el('span',s.name?s.name+(s.online?' \u00b7 on now':''):'Open'));return b}));
   var cur=$('send-who').value;
   $('send-who').replaceChildren.apply($('send-who'),[{seat:0,name:'Joshua Samuel (me)'}].concat(full).map(function(s){var o=el('option',s.name+(s.seat?' (seat '+s.seat+')'+(s.online?' \u00b7 on now':''):''));o.value=s.seat;return o}));
   if(cur!=='')$('send-who').value=cur}
 function open(s){
-  picked=s;$('seatbox').hidden=false;$('seat-title').textContent='Seat '+s.seat+(s.name?': '+s.name:'');
+  picked=s;$('seatbox').hidden=false;$('seat-title').textContent='Seat '+s.seat+' ('+idOf(s.seat)+')'+(s.name?': '+s.name:'');
   $('name-row').hidden=$('adult-row').hidden=!!s.name;$('seat-remove').hidden=!s.name;$('seat-save').textContent=s.name?'Set new password':'Add worker';
   $('seat-profile').hidden=!s.name;var t=team.filter(function(x){return x.seat===s.seat})[0];$('sd').value=t?t.dept:'Customer Service';$('sw').value=t?t.schedule:'';$('sn').value='';$('sp').value='';$('sa').checked=false;$('ss').textContent='';$('seatbox').scrollIntoView({behavior:'smooth'})}
 async function profile(seat){await hq('profile',{seat:seat,dept:$('sd').value,schedule:$('sw').value});lastHq='';await loadHq()}

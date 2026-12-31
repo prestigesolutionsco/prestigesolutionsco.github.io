@@ -68,3 +68,4 @@ fieldset{border:0;margin:12px 0}legend{font-weight:700}fieldset .check{font-weig
 .trkbox{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:12px 0}.trkbox small{display:block;color:#777;margin-top:6px}.trkbox b{display:block;overflow-wrap:anywhere}.trkbox h3{margin:0}
 .trkbox h4{margin:14px 0 6px}.ev{display:flex;gap:12px;padding:6px 0}.ev time{flex:0 0 68px;color:#777;font-size:.85rem}.ev span{display:block;overflow-wrap:anywhere}
 .ordhead{max-width:520px;margin:24px auto 0;width:calc(100% - 32px);color:var(--gd)}
+.seat small{display:block;color:#777}
