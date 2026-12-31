@@ -47,7 +47,8 @@ $('who').onchange=function(){var o=this.value==='owner';$('owner-user').hidden=!
 $('lf').onsubmit=async function(e){
   e.preventDefault();$('le').textContent='Signing in...';
   var who=$('who').value,pw=$('pw').value,email=who;
-  if(who==='owner'){email=$('ou').value.trim().toLowerCase()+'@pmc.example';if(new TextEncoder().encode(pw).length<6)pw+='#pmc-short'}
+  if(who==='owner'){email=$('ou').value.trim().toLowerCase()+'@pmc.example'}
+  if(new TextEncoder().encode(pw).length<6)pw+='#pmc-short';
   try{keep(await post('/auth/v1/token?grant_type=password',{email:email,password:pw}));await enter();$('pw').value='';$('le').textContent='';location.hash='#portal';view()}
   catch(x){sessionStorage.removeItem(STORE);$('le').textContent=x.status===400?'Wrong name or password.':x.message}};
 async function enter(){
