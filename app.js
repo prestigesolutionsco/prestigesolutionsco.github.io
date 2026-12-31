@@ -314,17 +314,19 @@ async function loadBank(){
   drawShop(d,on);
   if(d.team){fill('m-team',d.team.map(function(p){return row(p.name,p.balance+' work money'+(p.on_break?' \u00b7 on break':''))}),'No workers yet.');
     if(document.activeElement!==$('m-seat')){var cur=$('m-seat').value;$('m-seat').replaceChildren.apply($('m-seat'),d.team.map(function(p){var o=el('option',p.name);o.value=p.seat;return o}));if(cur)$('m-seat').value=cur}}}
-var SHOP=[['Cold drink',10,'\ud83e\udd64'],['Snack box',15,'\ud83c\udf7f'],['Pizza lunch',40,'\ud83c\udf55'],['Gold name badge',60,'\ud83c\udfc5'],['Headset upgrade',80,'\ud83c\udfa7'],['PSC T-shirt',100,'\ud83d\udc55'],['PSC hoodie',150,'\ud83e\udde5']];
-function drawShop(d){
-  $('shop-balance').textContent=me.boss?'Workers buy these with the work money they earn.':'Your work money: '+d.balance;
+var SHOP=[['5 minute break',20,'\u2615',5],['15 minute break',50,'\ud83d\udecb\ufe0f',15],['30 minute break',90,'\ud83c\udfa7',30],['Lunch break (1 hour)',120,'\ud83c\udf54',60],['Help the boss for a day',200,'\ud83e\udd1d'],['Day off',300,'\ud83c\udf34']];
+function drawShop(d,on){
+  $('shop-balance').textContent=me.boss?'Workers buy these with the work money they earn.':'Your work money: '+d.balance+(on?' \u00b7 On break until '+new Date(d.break_until).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'}):'');
+  $('shop-end').hidden=!on||me.boss;
   $('shop-items').replaceChildren.apply($('shop-items'),SHOP.map(function(it){
     var c=el('div',null,'item');c.append(el('i',it[2]),el('b',it[0]),el('span',it[1]+' work money'));
-    if(!me.boss){var short=d.balance<it[1],b=btn(short?'Need '+(it[1]-d.balance)+' more':'Buy',async function(){b.disabled=true;try{await bank('buy',{item:it[0]});$('shop-status').textContent='You got: '+it[0]+'.'}catch(e){$('shop-status').textContent=e.message}b.blur();await loadBank()});b.disabled=short;c.append(b)}
+    if(!me.boss){var short=d.balance<it[1],busy=on&&it[3],b=btn(busy?'On break':short?'Need '+(it[1]-d.balance)+' more':'Buy',async function(){b.disabled=true;try{if(it[3])await bank('break',{minutes:it[3]});else await bank('buy',{item:it[0]});$('shop-status').textContent=it[3]?'Enjoy your break.':'You got: '+it[0]+'. The boss can see it.'}catch(e){$('shop-status').textContent=e.message}b.blur();await loadBank()});b.disabled=busy||short;c.append(b)}
     return c}));
   var owned=d.owned||{};
   $('shop-mine-title').textContent=me.boss?'Latest purchases':'My stuff';
   fill('shop-mine',me.boss?(d.shopped||[]).map(function(x){return row(x.name,x.item+' \u00b7 '+when(x.at))}):Object.keys(owned).map(function(k){return row(k,'x'+owned[k])}),me.boss?'Nothing bought yet.':'You have not bought anything yet.')}
 Array.prototype.forEach.call(document.querySelectorAll('[data-break]'),function(b){b.onclick=async function(){try{await bank('break',{minutes:+b.dataset.break});$('m-status').textContent='Enjoy your break.'}catch(e){$('m-status').textContent=e.message}loadBank()}});
+$('shop-end').onclick=function(){$('endbreak').click();$('shop-status').textContent='Welcome back.'};
 $('endbreak').onclick=async function(){try{await bank('endbreak');$('m-status').textContent='Welcome back.'}catch(e){$('m-status').textContent=e.message}loadBank()};
 $('mf').onsubmit=async function(e){e.preventDefault();try{await bank('adjust',{seat:+$('m-seat').value,amount:parseInt($('m-amount').value,10),reason:$('m-reason').value});$('m-amount').value='';$('m-reason').value='';$('mf-status').textContent='Updated.'}catch(x){$('mf-status').textContent=x.message}loadBank()};
 wallet();
