@@ -231,11 +231,32 @@ $('of').onsubmit=async function(e){e.preventDefault();var b=this.querySelector('
     var r=await orderPublic('place',{name:$('o-name').value,item:$('o-item').value,note:$('o-note').value,size:size,card:pick});
     if(pick==='work')await loadBank();else{m[i]-=r.price;localStorage.setItem('psc_cards',JSON.stringify(m))}wallet();
     $('o-code').textContent=r.tracking;$('o-done').hidden=false;$('of').reset();$('o-status').textContent='Paid '+paid(r)+'. Order placed.'}catch(x){$('o-status').textContent=x.message}b.disabled=false};
-async function track(){
-  $('t-status').textContent='Looking...';$('t-result').replaceChildren();
-  try{var o=await orderPublic('track',{tracking:$('t-code').value});$('t-status').textContent='';
-    $('t-result').replaceChildren.apply($('t-result'),[el('h2',o.status),el('p',o.item+(o.location?' \u00b7 Now at: '+o.location:'')),el('p',o.status==='Delivered'?'Delivered':o.status==='Canceled'?'Order canceled':o.eta?'Get it by '+day(o.eta):'Delivery day coming soon'),el('p','Paid: '+paid(o),'note')].concat(steps(o.history)))}
-  catch(x){$('t-status').textContent=x.message}}
+var STAGES=['Ordered','Shipped','Out for delivery','Delivered'],STAGE_OF={'Order received':0,'Being packed':0,'Shipped':1,'Out for delivery':2,'Delivered':3},tracked='';
+function chi(t){return new Date(t).toLocaleDateString('en-CA',{timeZone:'America/Chicago'})}
+function longDay(d){var today=chi(Date.now()),next=chi(Date.now()+864e5);return d===today?'today':d===next?'tomorrow':new Date(d+'T12:00:00').toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric'})}
+function stageDate(o,i){var h=o.history.filter(function(u){return STAGE_OF[u.status]===i})[0];return h?new Date(h.at).toLocaleDateString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric'}):''}
+function tracking(o){
+  var now=STAGE_OF[o.status];
+  if(now===undefined){now=0;o.history.forEach(function(u){if(STAGE_OF[u.status]!==undefined)now=STAGE_OF[u.status]})}
+  var done=o.history.filter(function(u){return u.status==='Delivered'}).pop(),off=o.status==='Canceled';
+  var head=off?'Order canceled':o.status==='Delivered'?'Delivered '+(done?longDay(chi(done.at)):''):o.status==='Delayed'?(o.eta?'Delayed, now arriving '+longDay(o.eta):'Delayed'):o.eta?'Arriving '+longDay(o.eta):'Arriving soon';
+  var box=el('div',null,'trk'),bar=el('ol',null,'bar'+(off?' off':'')+(o.status==='Delayed'?' late':''));
+  STAGES.forEach(function(n,i){var li=el('li',null,off?'':i<=now?'done'+(i<now?' past':''):'');if(!off&&i===now)li.setAttribute('aria-current','step');li.append(el('i',!off&&i<=now?'\u2713':''),el('b',n),el('small',off?'':i<=now?stageDate(o,i):''));bar.append(li)});
+  var last=o.history[o.history.length-1];
+  box.append(el('h2',head,'arrive'),el('p',off?'This order will not be delivered.':(last&&last.message)||o.status,'sub'),bar);
+  if(o.location&&!off){var p=el('div',null,'trkbox');p.append(el('small','Package location'),el('b',o.location));box.append(p)}
+  var info=el('div',null,'trkbox');info.append(el('small','Item'),el('b',o.item),el('small','Order number'),el('b',o.tracking||tracked),el('small','Paid'),el('b',paid(o)),el('small','Carrier'),el('b','Prestige Solutions delivery'));box.append(info);
+  var line=el('div',null,'trkbox'),prev='';line.append(el('h3','Tracking history'));
+  o.history.slice().reverse().forEach(function(u){
+    var d=new Date(u.at).toLocaleDateString('en-US',{timeZone:'America/Chicago',weekday:'long',month:'long',day:'numeric'});if(d!==prev){line.append(el('h4',d));prev=d}
+    var r=el('div',null,'ev'),t=el('div');t.append(el('b',u.status),el('span',u.message||''));r.append(el('time',new Date(u.at).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'})),t);line.append(r)});
+  box.append(line);return box}
+async function track(quiet){
+  var code=quiet?tracked:$('t-code').value.trim().toUpperCase();
+  if(!quiet){tracked='';$('t-status').textContent='Looking...';$('t-result').replaceChildren()}
+  try{var o=await orderPublic('track',{tracking:code});if(!quiet&&code!==$('t-code').value.trim().toUpperCase())return;tracked=code;$('t-status').textContent='';$('t-result').replaceChildren(tracking(o))}
+  catch(x){if(!quiet)$('t-status').textContent=x.message}}
+setInterval(function(){if(tracked&&!$('v-track').hidden&&!document.hidden)track(true)},20000);
 $('tf').onsubmit=function(e){e.preventDefault();track()};
 $('o-go').onclick=function(){$('t-code').value=$('o-code').textContent;location.hash='#track';track()};
 function field(label,node){var l=el('label',label);l.append(node);return l}
