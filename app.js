@@ -54,7 +54,7 @@ $('lf').onsubmit=async function(e){
 async function enter(){
   me=await rpc('me');$('login').hidden=true;$('inside').hidden=false;
   $('hi').textContent=me.boss?'Owner desk':me.name+' \u00b7 Seat '+me.seat;
-  $('boss').hidden=!me.boss;$('team-link').hidden=!me.boss;$('toggle').hidden=me.boss;$('pf').hidden=me.boss;$('clockbox').hidden=me.boss;$('af').hidden=!me.boss;
+  $('boss').hidden=!me.boss;$('team-link').hidden=!me.boss;$('toggle').hidden=false;$('pf').hidden=me.boss;$('clockbox').hidden=me.boss;$('af').hidden=!me.boss;
   $('desk-locked').hidden=true;$('hq-locked').hidden=true;$('hq-in').hidden=false;$('mine').hidden=false;
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){if(x.id!=='boss')x.hidden=!me.boss});
   $('top-sign').textContent='Prestige Portal';
@@ -66,11 +66,11 @@ function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTi
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){x.hidden=true});$('apps').replaceChildren();
   Array.prototype.forEach.call(document.querySelectorAll('[data-dept]'),function(x){x.textContent='Sign in to see who works here.'});$('log').replaceChildren(el('section','Sign in on the call desk to see calls.','card'));lastLog='';names();view()}
 $('p-out').onclick=function(){$('out').click()};
-$('out').onclick=async function(){try{if(me&&!me.boss)await rpc('ring',{desk:'off'})}catch(e){}leave()};
+$('out').onclick=async function(){try{if(me)await rpc('ring',{desk:'off'})}catch(e){}leave()};
 $('pf').onsubmit=async function(e){e.preventDefault();try{await post('/auth/v1/user',{password:$('np').value},await token(),'PUT');$('np').value='';$('ps').textContent='Password changed.'}catch(x){$('ps').textContent=x.message}};
 function label(){
   if(!me)return;$('toggle').textContent=paused?'Turn my calls on':'Pause my calls';
-  $('state').textContent=me.boss?'Send callers to your workers below.':paused?'Your calls are paused.':'You are available. Keep this page open to get calls.'}
+  $('state').textContent=me.boss?(paused?'Your calls are paused. You can still send callers to your workers.':'You can get calls too. Send one to yourself or a worker below.'):paused?'Your calls are paused.':'You are available. Keep this page open to get calls.'}
 $('toggle').onclick=function(){paused=!paused;sessionStorage.setItem('psc_paused',paused?'1':'');label();shown='';tick()};
 
 /* ringing and calls */
@@ -160,8 +160,8 @@ async function seats(){
   $('seats').replaceChildren.apply($('seats'),list.map(function(s){
     var b=btn('',function(){open(s)},'seat'+(s.name?'':' open'));b.append(el('b','Seat '+s.seat),el('span',s.name?s.name+(s.online?' \u00b7 on now':''):'Open'));return b}));
   var cur=$('send-who').value;
-  $('send-who').replaceChildren.apply($('send-who'),(full.length?full:[{seat:'',name:'No workers yet'}]).map(function(s){var o=el('option',s.name+(s.seat?' (seat '+s.seat+')'+(s.online?' \u00b7 on now':''):''));o.value=s.seat;return o}));
-  if(cur)$('send-who').value=cur}
+  $('send-who').replaceChildren.apply($('send-who'),[{seat:0,name:'Joshua Samuel (me)'}].concat(full).map(function(s){var o=el('option',s.name+(s.seat?' (seat '+s.seat+')'+(s.online?' \u00b7 on now':''):''));o.value=s.seat;return o}));
+  if(cur!=='')$('send-who').value=cur}
 function open(s){
   picked=s;$('seatbox').hidden=false;$('seat-title').textContent='Seat '+s.seat+(s.name?': '+s.name:'');
   $('name-row').hidden=$('adult-row').hidden=!!s.name;$('seat-remove').hidden=!s.name;$('seat-save').textContent=s.name?'Set new password':'Add worker';
@@ -180,7 +180,7 @@ $('sf').onsubmit=async function(e){
   if($('ss').textContent.indexOf(name+' added')===0){picked={seat:seat,name:name};try{await profile(seat)}catch(x){}$('seat-profile').hidden=false;$('name-row').hidden=$('adult-row').hidden=true;$('seat-remove').hidden=false;$('seat-save').textContent='Set new password';$('seat-title').textContent='Seat '+seat+': '+name}};
 $('seat-remove').onclick=async function(){if(picked&&confirm('Remove '+picked.name+' from seat '+picked.seat+'?')){await seatDo({mode:'remove',seat:picked.seat},'Removed. The seat is open.');$('seatbox').hidden=true}};
 $('seat-close').onclick=function(){$('seatbox').hidden=true};
-$('send').onclick=async function(){if(!$('send-who').value){$('bs').textContent='Add a worker first, under Our 25 Seats.';return}try{await rpc('send',{seat:+$('send-who').value});$('bs').textContent='Calling now. It rings if they are signed in with calls on.'}catch(e){$('bs').textContent=e.message}};
+$('send').onclick=async function(){var mine=$('send-who').value==='0';if(mine&&paused){$('bs').textContent='Turn your calls on first.';return}try{await rpc('send',{seat:+$('send-who').value});$('bs').textContent=mine?'Calling you now.':'Calling now. It rings if they are signed in with calls on.';tick()}catch(e){$('bs').textContent=e.message}};
 $('auto').onchange=async function(){try{await rpc('auto',{minutes:+this.value});$('bs').textContent='Saved.';this.blur()}catch(e){$('bs').textContent=e.message}};
 
 var hqData=null,lastHq='',team=[],beat=0;
