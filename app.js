@@ -29,9 +29,9 @@ function when(t){return new Date(t).toLocaleString('en-US',{timeZone:'America/Ch
 function view(){
   var v=(location.hash||'#home').slice(1);if(!$('v-'+v))v='home';
   if(v==='team'&&!(me&&me.boss))v='portal';
-  ['home','about','services','departments','portal','careers','contact','hq','policies','desk','log','team'].forEach(function(n){$('v-'+n).hidden=n!==v});
+  ['home','about','services','departments','portal','careers','contact','hq','policies','desk','log','team','order','track','orders'].forEach(function(n){$('v-'+n).hidden=n!==v});
   $('menu').classList.remove('open');$('mb').setAttribute('aria-expanded','false');
-  if(v==='careers'||v==='contact')pub();if(me&&['portal','departments','hq','careers'].indexOf(v)>=0)loadHq();
+  if(v==='careers'||v==='contact')pub();if(v==='order'||v==='portal')loadBank();if(v==='orders')loadOrders(true);if(me&&['portal','departments','hq','careers'].indexOf(v)>=0)loadHq();
   Array.prototype.forEach.call(document.querySelectorAll('nav a'),function(a){a.classList.toggle('on',a.dataset.v===v)});
   if(v==='team')seats();if(v==='log'||v==='desk')drawLog();window.scrollTo(0,0)}
 window.addEventListener('hashchange',view);
@@ -55,10 +55,10 @@ async function enter(){
   $('boss').hidden=!me.boss;$('team-link').hidden=!me.boss;$('toggle').hidden=me.boss;$('pf').hidden=me.boss;$('clockbox').hidden=me.boss;$('af').hidden=!me.boss;
   $('desk-locked').hidden=true;$('hq-locked').hidden=true;$('hq-in').hidden=false;$('mine').hidden=false;
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){if(x.id!=='boss')x.hidden=!me.boss});
-  $('top-sign').textContent='My portal';
+  $('top-sign').textContent='My portal';$('orders-link').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
   if(me.boss)await seats();
-  label();lastLog='';lastHq='';await loadHq();tick();view()}
-function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTimeout(timer);incoming([]);$('login').hidden=false;$('inside').hidden=true;$('team-link').hidden=true;$('top-sign').textContent='Sign in';
+  label();lastLog='';lastHq='';await loadHq();await loadBank();tick();view()}
+function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTimeout(timer);incoming([]);$('login').hidden=false;$('inside').hidden=true;$('team-link').hidden=true;$('top-sign').textContent='Sign in';$('orders-link').hidden=true;$('bank').hidden=true;$('bankboss').hidden=true;bankData=null;wallet();$('orders-locked').hidden=false;$('orders').replaceChildren();lastOrders='';
   $('desk-locked').hidden=false;$('hq-locked').hidden=false;$('hq-in').hidden=true;$('mine').hidden=true;lastHq='';
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){x.hidden=true});$('apps').replaceChildren();
   Array.prototype.forEach.call(document.querySelectorAll('[data-dept]'),function(x){x.textContent='Sign in to see who works here.'});$('log').replaceChildren(el('section','Sign in on the call desk to see calls.','card'));lastLog='';names();view()}
@@ -128,7 +128,7 @@ async function tick(){
     incoming(r.ringing);
     $('deskline').textContent=r.desk.length?'On the desk now: '+r.desk.join(', '):'No workers are on the desk right now.';
     if(document.activeElement!==$('auto'))$('auto').value=String(r.auto);
-    await drawLog();if(++beat%4===0)await loadHq();
+    await drawLog();if(++beat%4===0){await loadHq();await loadBank();if(!$('v-orders').hidden)await loadOrders()}
   }catch(e){if(e.status===401||e.status===403){running=false;return leave()}$('state').textContent=e.message}
   running=false;if(me)timer=setTimeout(tick,4000)}
 async function drawLog(){
@@ -184,7 +184,7 @@ async function hq(op,a){var t=await token();if(!t)throw Error('Sign in first.');
 async function pubCall(op,a){return post('/rest/v1/rpc/psc_public',{op:op,a:a||{}})}
 async function pub(){
   try{var i=await pubCall('info');
-    $('c-phone').textContent=i.phone||'Not added yet.';$('c-email').textContent=i.email||'Not added yet.';$('c-office').textContent=i.office||'Not added yet.';
+    var ph=el(i.phone?'a':'span',i.phone||'Not added yet.');if(i.phone){var n=i.phone.replace(/\D/g,'');ph.href='tel:+'+(n.length===10?'1':'')+n}$('c-phone').replaceChildren(ph);$('c-email').textContent=i.email||'Not added yet.';$('c-office').textContent=i.office||'Not added yet.';
     if(!$('cf').contains(document.activeElement)){$('e-phone').value=i.phone;$('e-email').value=i.email;$('e-office').value=i.office}
     $('openings').textContent=i.open>0?i.open+' of 25 calling worker positions are open.':'All 25 positions are filled.'}
   catch(e){$('openings').textContent=e.message}}
@@ -214,8 +214,56 @@ send($('af'),function(){return hq('post',{kind:'assignment',seat:$('a-seat').val
 Array.prototype.forEach.call(document.querySelectorAll('form.post'),function(f){send(f,function(){var d=f.querySelector('.pd');return hq('post',{kind:f.dataset.k,title:f.querySelector('.pt').value,body:f.querySelector('.pb').value,due:d?d.value:''})},function(){f.reset()})});
 send($('cf'),function(){return hq('contact',{phone:$('e-phone').value,email:$('e-email').value,office:$('e-office').value})},pub);
 $('apply').onsubmit=async function(e){e.preventDefault();$('ap-status').textContent='Sending...';try{await pubCall('apply',{name:$('ap-name').value,contact:$('ap-contact').value,why:$('ap-why').value,adult:$('ap-adult').checked});$('apply').reset();$('ap-status').textContent='Application sent.'}catch(x){$('ap-status').textContent=x.message}};
-$('clock').onclick=async function(){try{await hq('clock');lastHq='';await loadHq()}catch(e){$('clockstate').textContent=e.message}};
+$('clock').onclick=async function(){try{await hq('clock');lastHq='';await loadHq();await loadBank()}catch(e){$('clockstate').textContent=e.message}};
 $('mb').onclick=function(){this.setAttribute('aria-expanded',$('menu').classList.toggle('open'))};
+var STATUSES=['Order received','Being packed','Shipped','Out for delivery','Delivered','Delayed','Canceled'],lastOrders='';
+async function orderPublic(op,a){return post('/rest/v1/rpc/psc_order_public',{op:op,a:a},me&&!me.boss?await token():null)}
+async function orderStaff(op,a){var t=await token();if(!t)throw Error('Sign in first.');return post('/rest/v1/rpc/psc_orders',{op:op,a:a||{}},t)}
+function steps(list){return list.slice().reverse().map(function(u){return row(u.status,[when(u.at),u.message,u.by?'by '+u.by:''].filter(Boolean).join(' \u00b7 '))})}
+$('of').onsubmit=async function(e){e.preventDefault();var b=this.querySelector('button');b.disabled=true;$('o-status').textContent='Placing your order...';
+  try{var size=$('o-size').value,cost={Small:10,Medium:20,Large:40}[size];
+    if(!(me&&!me.boss)&&visitorMoney()<cost)throw Error('Not enough work money left.');
+    var r=await orderPublic('place',{name:$('o-name').value,item:$('o-item').value,note:$('o-note').value,size:size});
+    if(r.worker)await loadBank();else localStorage.setItem('psc_wallet',String(visitorMoney()-r.price));wallet();$('o-code').textContent=r.tracking;$('o-done').hidden=false;$('of').reset();$('o-status').textContent='Paid '+r.price+' work money. Order placed.'}catch(x){$('o-status').textContent=x.message}b.disabled=false};
+async function track(){
+  $('t-status').textContent='Looking...';$('t-result').replaceChildren();
+  try{var o=await orderPublic('track',{tracking:$('t-code').value});$('t-status').textContent='';
+    $('t-result').replaceChildren.apply($('t-result'),[el('h2',o.status),el('p',o.item+(o.location?' \u00b7 Now at: '+o.location:'')),el('p','Paid: '+o.price+' work money','note')].concat(steps(o.history)))}
+  catch(x){$('t-status').textContent=x.message}}
+$('tf').onsubmit=function(e){e.preventDefault();track()};
+$('o-go').onclick=function(){$('t-code').value=$('o-code').textContent;location.hash='#track';track()};
+function field(label,node){var l=el('label',label);l.append(node);return l}
+async function loadOrders(force){
+  if(!me)return;var list;try{list=await orderStaff('list')}catch(e){return}
+  var box=$('orders'),sig=JSON.stringify(list);if(!me||(!force&&sig===lastOrders)||box.contains(document.activeElement))return;
+  if(!force&&Array.prototype.some.call(box.querySelectorAll('[data-dirty]'),Boolean))return;lastOrders=sig;
+  box.replaceChildren.apply(box,list.length?list.map(function(o){
+    var d=el('section',null,'card'),f=el('form'),st=el('select'),it=el('input'),lo=el('input'),msg=el('input'),note=el('p',null,'note');
+    STATUSES.forEach(function(s){var x=el('option',s);x.value=s;st.append(x)});st.value=o.status;it.value=o.item;it.maxLength=200;it.required=true;lo.value=o.location;lo.maxLength=100;msg.maxLength=300;msg.placeholder='Example: Your package left our hub';
+    var save=el('button','Save update','btn');f.append(field('Status',st),field('Item',it),field('Package location',lo),field('Update for the customer',msg),save,note);
+    f.oninput=function(){f.dataset.dirty='1'};
+    f.onsubmit=async function(e){e.preventDefault();try{await orderStaff('update',{tracking:o.tracking,status:st.value,item:it.value,location:lo.value,message:msg.value});delete f.dataset.dirty;document.activeElement.blur();await loadOrders(true)}catch(x){note.textContent=x.message}};
+    d.append(el('h2',o.tracking),el('p',o.name+' \u00b7 ordered '+when(o.created_at)+' \u00b7 paid '+o.price+' work money'));if(o.note)d.append(el('p','Note: '+o.note,'note'));
+    d.append(f);steps(o.history).forEach(function(r){d.append(r)});
+    if(me.boss)d.append(btn('Delete order',async function(){if(confirm('Delete '+o.tracking+'?')){await orderStaff('delete',{tracking:o.tracking});await loadOrders(true)}},'btn red'));
+    return d}):[el('section','No orders yet.','card')])}
+var bankData=null;
+function visitorMoney(){var v=localStorage.getItem('psc_wallet');return v===null?100:+v}
+function wallet(){$('o-wallet').textContent=me&&!me.boss&&bankData?'Your work money: '+bankData.balance:'You have '+visitorMoney()+' work money to spend.'}
+async function bank(op,a){var t=await token();if(!t)throw Error('Sign in first.');return post('/rest/v1/rpc/psc_bank',{op:op,a:a||{}},t)}
+async function loadBank(){
+  if(!me){wallet();return}var d;try{d=await bank('me')}catch(e){return}if(!me)return;bankData=d;wallet();
+  var on=d.break_until&&new Date(d.break_until)>new Date();
+  $('m-balance').textContent='Balance: '+d.balance+(on?' \u00b7 On break until '+new Date(d.break_until).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'}):'');
+  $('breaks').hidden=!!on;$('endbreak').hidden=!on;
+  if(!me.boss&&!paused)$('state').textContent=on?'You are on a break. No calls until it ends.':'You are available. Keep this page open to get calls.';
+  fill('m-history',d.history.map(function(x){return row((x.amount>0?'+':'')+x.amount,x.reason+' \u00b7 '+when(x.created_at))}),'No work money yet.');
+  if(d.team){fill('m-team',d.team.map(function(p){return row(p.name,p.balance+' work money'+(p.on_break?' \u00b7 on break':''))}),'No workers yet.');
+    if(document.activeElement!==$('m-seat')){var cur=$('m-seat').value;$('m-seat').replaceChildren.apply($('m-seat'),d.team.map(function(p){var o=el('option',p.name);o.value=p.seat;return o}));if(cur)$('m-seat').value=cur}}}
+Array.prototype.forEach.call(document.querySelectorAll('[data-break]'),function(b){b.onclick=async function(){try{await bank('break',{minutes:+b.dataset.break});$('m-status').textContent='Enjoy your break.'}catch(e){$('m-status').textContent=e.message}loadBank()}});
+$('endbreak').onclick=async function(){try{await bank('endbreak');$('m-status').textContent='Welcome back.'}catch(e){$('m-status').textContent=e.message}loadBank()};
+$('mf').onsubmit=async function(e){e.preventDefault();try{await bank('adjust',{seat:+$('m-seat').value,amount:parseInt($('m-amount').value,10),reason:$('m-reason').value});$('m-amount').value='';$('m-reason').value='';$('mf-status').textContent='Updated.'}catch(x){$('mf-status').textContent=x.message}loadBank()};
+wallet();
 var h=+new Date().toLocaleString('en-US',{hour:'numeric',hour12:false});$('greet').textContent=h<12?'Good morning':h<17?'Good afternoon':'Good evening';
 window.addEventListener('beforeunload',function(e){if(live){e.preventDefault();e.returnValue=''}});
 document.addEventListener('visibilitychange',function(){if(!document.hidden)tick()});
