@@ -41,13 +41,12 @@ window.addEventListener('hashchange',view);
 var people=[];
 async function names(){
   try{people=await post('/rest/v1/rpc/psc_names',{})}catch(e){$('le').textContent=e.message;return}
-  var opts=[['','Choose your name']].concat(people.map(function(p){return[p.login,p.name+' (seat '+p.seat+')']}),[['owner','I am the owner']]);
+  var opts=[['','Choose your name']].concat(people.map(function(p){return[p.login,p.name+' (seat '+p.seat+')']}),[['owner','Joshua Samuel (owner)']]);
   $('who').replaceChildren.apply($('who'),opts.map(function(o){var x=el('option',o[1]);x.value=o[0];return x}))}
-$('who').onchange=function(){var o=this.value==='owner';$('owner-user').hidden=!o;$('ou').required=o};
 $('lf').onsubmit=async function(e){
   e.preventDefault();$('le').textContent='Signing in...';
   var who=$('who').value,pw=$('pw').value,email=who;
-  if(who==='owner'){email=$('ou').value.trim().toLowerCase()+'@pmc.example'}
+  if(who==='owner')email='josh@pmc.example';
   if(new TextEncoder().encode(pw).length<6)pw+='#pmc-short';
   try{keep(await post('/auth/v1/token?grant_type=password',{email:email,password:pw}));await enter();$('pw').value='';$('le').textContent='';location.hash='#portal';view()}
   catch(x){sessionStorage.removeItem(STORE);$('le').textContent=x.status===400?'Wrong name or password.':x.message}};
@@ -60,7 +59,7 @@ async function enter(){
   $('top-sign').textContent='Prestige Portal';
   $('p-hi').textContent='Welcome, '+(me.boss?'Owner':me.name);$('p-sub').textContent=me.boss?'Your team, calls and orders.':'Seat '+me.seat+'. Clock in, take calls and work orders from here.';$('orders-link').hidden=false;$('bank').hidden=me.boss;$('bankboss').hidden=!me.boss;$('orders-locked').hidden=true;
   if(me.boss)await seats();
-  label();lastLog='';lastHq='';await loadHq();await loadBank();tick();view()}
+  label();lastLog='';lastHq='';await loadHq();await loadBank();await loadMine();tick();view()}
 function leave(){sessionStorage.removeItem(STORE);if(hang)hang();me=null;clearTimeout(timer);incoming([]);$('login').hidden=false;$('inside').hidden=true;$('team-link').hidden=true;$('top-sign').textContent='Sign in';$('orders-link').hidden=true;$('bank').hidden=true;$('bankboss').hidden=true;bankData=null;wallet();$('orders-locked').hidden=false;$('orders').replaceChildren();lastOrders='';
   $('desk-locked').hidden=false;$('hq-locked').hidden=false;$('hq-in').hidden=true;$('mine').hidden=true;lastHq='';
   Array.prototype.forEach.call(document.querySelectorAll('.boss'),function(x){x.hidden=true});$('apps').replaceChildren();
@@ -83,13 +82,13 @@ function quiet(){if(rec){var r=rec;rec=null;r.onresult=r.onend=r.onerror=null;tr
 function incoming(list){
   if(live)return ring(false);
   var c=list[0];ring(!!c);var k=c?c.id:'';if(k===shown)return;shown=k;
-  pop.replaceChildren();pop.hidden=!c;if(!c)return;
+  pop.replaceChildren();pop.classList.remove('live');pop.hidden=!c;if(!c)return;
   pop.append(el('h2',c.caller+' is calling'),el('p',c.reason),
     btn('Accept',function(){take(c)}),
     btn('Decline',async function(){try{await rpc('decline',{id:c.id})}catch(e){}tick()},'btn red'))}
 var FALLBACK=['Okay. Can you tell me a little more about how you can help with that?','Got it. When can I expect that?','Alright. Is there anything you need from me?','Thank you. Is there anything else, or are we all set?'];
 async function take(c){
-  if(live)return;live=c.id;ring(false);
+  if(live)return;live=c.id;ring(false);pop.classList.add('live');
   try{if(window.speechSynthesis)speechSynthesis.speak(new SpeechSynthesisUtterance(''));await rpc('accept',{id:c.id})}catch(e){live=null;shown='';$('state').textContent=e.message;return tick()}
   var SR=window.SpeechRecognition||window.webkitSpeechRecognition,history=[],replies=[],line='',thinking=false,over=false,n=0;
   var chat=el('div',null,'chat'),status=el('p',null,'note'),input=el('textarea');
@@ -106,7 +105,7 @@ async function take(c){
     line=text;bubble(false,text);
     if(!window.speechSynthesis)return;
     speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(text);u.lang='en-US';u.onend=function(){if(line===text)listen()};speechSynthesis.speak(u)}
-  function close(){quiet();live=null;hang=null;shown='';pop.hidden=true;pop.replaceChildren()}
+  function close(){quiet();live=null;hang=null;shown='';pop.hidden=true;pop.classList.remove('live');pop.replaceChildren()}
   async function finish(){
     if(over)return;over=true;quiet();
     try{await rpc('done',{id:c.id,replies:replies});end.textContent='Close';send.hidden=mic.hidden=input.hidden=true;status.textContent='Call ended and saved to the call log.';lastLog='';drawLog()}catch(e){over=false;status.textContent=e.message}}
@@ -132,7 +131,7 @@ async function tick(){
     incoming(r.ringing);
     $('deskline').textContent=r.desk.length?'On the desk now: '+r.desk.join(', '):'No workers are on the desk right now.';
     if(document.activeElement!==$('auto'))$('auto').value=String(r.auto);
-    await drawLog();if(++beat%4===0){await loadHq();await loadBank();if(!$('v-orders').hidden)await loadOrders()}
+    await drawLog();if(++beat%4===0){await loadHq();await loadBank();await loadMine();if(!$('v-orders').hidden)await loadOrders()}
   }catch(e){if(e.status===401||e.status===403){running=false;return leave()}$('state').textContent=e.message}
   running=false;if(me)timer=setTimeout(tick,4000)}
 async function drawLog(){
@@ -262,18 +261,35 @@ $('o-go').onclick=function(){$('t-code').value=$('o-code').textContent;location.
 function field(label,node){var l=el('label',label);l.append(node);return l}
 async function loadOrders(force){
   if(!me)return;var list;try{list=await orderStaff('list')}catch(e){return}
-  var box=$('orders'),sig=JSON.stringify(list);if(!me||(!force&&sig===lastOrders)||box.contains(document.activeElement))return;
+  var box=$('orders'),sig=JSON.stringify(list)+team.length;if(!me||(!force&&sig===lastOrders)||box.contains(document.activeElement))return;
   if(!force&&Array.prototype.some.call(box.querySelectorAll('[data-dirty]'),Boolean))return;lastOrders=sig;
-  box.replaceChildren.apply(box,list.length?list.map(function(o){
+  var cards=function(part){return part.map(function(o){
     var d=el('section',null,'card'),f=el('form'),st=el('select'),it=el('input'),lo=el('input'),eta=el('input'),msg=el('input'),note=el('p',null,'note');
     STATUSES.forEach(function(s){var x=el('option',s);x.value=s;st.append(x)});st.value=o.status;it.value=o.item;it.maxLength=200;it.required=true;lo.value=o.location;eta.type='date';eta.value=o.eta||'';lo.maxLength=100;msg.maxLength=300;msg.placeholder='Example: Your package left our hub';
     var save=el('button','Save update','btn');f.append(field('Status',st),field('Item',it),field('Package location',lo),field('Delivery day',eta),field('Update for the customer',msg),save,note);
     f.oninput=function(){f.dataset.dirty='1'};
     f.onsubmit=async function(e){e.preventDefault();try{await orderStaff('update',{tracking:o.tracking,status:st.value,item:it.value,location:lo.value,eta:eta.value,message:msg.value});delete f.dataset.dirty;document.activeElement.blur();await loadOrders(true)}catch(x){note.textContent=x.message}};
     d.append(el('h2',o.tracking),el('p',o.name+' \u00b7 ordered '+when(o.created_at)+' \u00b7 paid '+paid(o)));if(o.note)d.append(el('p','Note: '+o.note,'note'));
+    d.insertBefore(el('p',o.worker?'Assigned to '+o.worker:'Not assigned yet','note'),d.children[1]);
+    if(me.boss){var as=el('select'),none=el('option','Choose a worker');none.value='';as.append(none);team.forEach(function(p){var x=el('option',p.name);x.value=p.seat;as.append(x)});as.value=o.seat||'';
+      as.onchange=async function(){if(!as.value)return;try{await orderStaff('assign',{tracking:o.tracking,seat:+as.value});as.blur();await loadOrders(true);await loadMine()}catch(x){note.textContent=x.message}};d.append(field('Assigned worker',as))}
     d.append(f);steps(o.history).forEach(function(r){d.append(r)});
     if(me.boss)d.append(btn('Delete order',async function(){if(confirm('Delete '+o.tracking+'?')){await orderStaff('delete',{tracking:o.tracking});await loadOrders(true)}},'btn red'));
-    return d}):[el('section','No orders yet.','card')])}
+    return d})};
+  var mine=me.boss?[]:list.filter(function(o){return o.seat===me.seat}),rest=me.boss?list:list.filter(function(o){return o.seat!==me.seat});
+  var out=[];
+  if(!me.boss)out=[el('h2','My orders ('+mine.filter(isOpen).length+' open)','ordhead')].concat(mine.length?cards(mine):[el('section','No orders assigned to you yet.','card')],rest.length?[el('h2','Other orders','ordhead')]:[]);
+  box.replaceChildren.apply(box,out.concat(me.boss&&!rest.length?[el('section','No orders yet.','card')]:cards(rest)))}
+function isOpen(o){return o.status!=='Delivered'&&o.status!=='Canceled'}
+async function loadMine(){
+  if(!me)return;var list,ai;try{list=await orderStaff('list');ai=await orderStaff('aistate')}catch(e){return}if(!me)return;
+  var open=list.filter(isOpen);
+  $('ai-state').textContent=ai.on?'AI customers are placing orders (one every 2 to 6 minutes while someone is signed in, up to 12 open).':'AI customer orders are off.';
+  $('ai-toggle').hidden=!me.boss;$('ai-toggle').textContent=ai.on?'Turn AI orders off':'Turn AI orders on';$('ai-toggle').onclick=async function(){try{await orderStaff('ai',{on:!ai.on});await loadMine()}catch(e){$('ai-state').textContent=e.message}};
+  $('my-title').textContent=me.boss?'Orders by worker':'My orders';
+  var rows=me.boss?team.map(function(p){return row(p.name,open.filter(function(o){return o.seat===p.seat}).length+' open')}):open.filter(function(o){return o.seat===me.seat}).map(function(o){return row(o.item,o.status+' \u00b7 '+o.tracking+(o.eta?' \u00b7 due '+day(o.eta):''))});
+  fill('my-orders',rows,me.boss?'No workers yet.':'No open orders assigned to you.')}
+
 var bankData=null;
 var CARDS=['Dove Card','Emerald Card','Rise Card','Achieve Card','Prestige Card'];
 function cardMoney(){var v;try{v=JSON.parse(localStorage.getItem('psc_cards'))}catch(e){}return Array.isArray(v)&&v.length===5?v:[25000,25000,25000,25000,25000]}

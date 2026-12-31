@@ -9,7 +9,7 @@
 <meta property="og:image" content="https://prestigesolutionsco.github.io/crest.jpg">
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link href="https://fonts.googleapis.com/css2?family=Nunito+Sans:wght@300;400;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <header>
@@ -56,7 +56,6 @@
     <img class="crest" src="icon.png" alt=""><h2>Employee login</h2>
     <form id="lf">
       <label>Who are you?<select id="who" required></select></label>
-      <label id="owner-user" hidden>Owner username<input id="ou" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
       <label>Password<input id="pw" type="password" maxlength="72" autocomplete="current-password" required></label>
       <button class="btn">Sign in</button>
     </form>
@@ -65,6 +64,7 @@
   </section>
 <div id="mine" hidden>
 <section class="card"><h2 id="p-hi">Welcome</h2><p id="p-sub" class="note"></p><p class="hublinks"><a class="btn" href="#desk">Call desk</a> <a class="btn" href="#orders">Work orders</a> <a class="btn outline" href="#log">Call log</a> <a class="btn outline" href="#hq">Headquarters</a> <a class="btn outline boss" href="#team" hidden>Our 25 Seats</a> <button class="btn outline" type="button" id="p-out">Sign out</button></p></section>
+<section class="card"><h2 id="my-title">My orders</h2><p class="note" id="ai-state"></p><div id="my-orders"></div><p class="hublinks"><a class="btn outline" href="#orders">Open orders</a> <button class="btn outline" type="button" id="ai-toggle" hidden></button></p></section>
 <section class="card" id="bank" hidden><h2>Work money</h2><p id="m-balance"></p><p class="note">Earn 1 a minute on the clock (paid when you clock out), 5 for each new order while you are on the clock, 10 for a finished call and 25 for delivering an order.</p><div id="breaks"><button class="btn outline" type="button" data-break="5">5 min break: 20</button><button class="btn outline" type="button" data-break="15">15 min break: 50</button><button class="btn outline" type="button" data-break="30">30 min break: 90</button></div><button class="btn" type="button" id="endbreak" hidden>End my break</button><p class="note" id="m-status" role="status"></p><div id="m-history"></div></section>
 <section class="card" id="bankboss" hidden><h2>Workers' money</h2><div id="m-team"></div><form id="mf"><label>Worker<select id="m-seat" required></select></label><label>Amount (use a minus to take away)<input id="m-amount" type="number" required min="-10000" max="10000"></label><label>Reason<input id="m-reason" maxlength="100"></label><button class="btn">Update money</button><p class="note" id="mf-status" role="status"></p></form></section>
 <section class="card" id="clockbox"><h2>Clock in and out</h2><p id="clockstate"></p><button class="btn" type="button" id="clock">Clock in</button> <a class="btn outline" href="#desk">Go to the call desk</a> <a class="btn outline" href="#orders">Work orders</a></section><section class="card"><h2>Work schedules</h2><div id="sched"></div></section><section class="card"><h2>Daily assignments</h2><div id="assign"></div><form id="af" class="boss" hidden><label>Worker<select id="a-seat" required></select></label><label>Assignment<input id="a-title" maxlength="120" required></label><label>Due date<input id="a-due" type="date"></label><button class="btn">Assign</button><p class="note" role="status"></p></form></section><section class="card"><h2>Attendance</h2><div id="attend"></div></section><section class="card"><h2>My account</h2><button class="btn outline" type="button" id="out">Sign out</button><form id="pf"><label>New password<input id="np" type="password" minlength="6" maxlength="72" autocomplete="new-password" required></label><button class="btn outline">Change password</button></form><p class="note" id="ps" role="status"></p></section></div></div>
@@ -117,6 +117,6 @@
 
 <div id="pop" class="callbox" role="dialog" aria-label="Call" hidden></div>
 <footer><b>Prestige Solutions Co</b><span>&ldquo;Rise Together, Achieve More&rdquo;</span><span>&copy; 2026</span></footer>
-<script src="app.js?v=11" defer></script>
+<script src="app.js?v=13" defer></script>
 </body>
 </html>
