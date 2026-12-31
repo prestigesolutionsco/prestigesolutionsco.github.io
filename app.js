@@ -29,7 +29,7 @@ function when(t){return new Date(t).toLocaleString('en-US',{timeZone:'America/Ch
 function view(){
   var v=(location.hash||'#home').slice(1);if(!$('v-'+v))v='home';
   if(v==='team'&&!(me&&me.boss))v='portal';
-  ['home','about','services','departments','portal','careers','contact','hq','policies','desk','log','team','order','track','orders'].forEach(function(n){$('v-'+n).hidden=n!==v});
+  ['home','about','services','departments','portal','careers','contact','hq','policies','desk','log','team','order','track','orders','wallet'].forEach(function(n){$('v-'+n).hidden=n!==v});
   $('menu').classList.remove('open');$('mb').setAttribute('aria-expanded','false');
   if(v==='careers'||v==='contact')pub();if(v==='order'||v==='portal')loadBank();if(v==='orders')loadOrders(true);if(me&&['portal','departments','hq','careers'].indexOf(v)>=0)loadHq();
   Array.prototype.forEach.call(document.querySelectorAll('nav a'),function(a){a.classList.toggle('on',a.dataset.v===v)});
@@ -221,14 +221,15 @@ async function orderPublic(op,a){return post('/rest/v1/rpc/psc_order_public',{op
 async function orderStaff(op,a){var t=await token();if(!t)throw Error('Sign in first.');return post('/rest/v1/rpc/psc_orders',{op:op,a:a||{}},t)}
 function steps(list){return list.slice().reverse().map(function(u){return row(u.status,[when(u.at),u.message,u.by?'by '+u.by:''].filter(Boolean).join(' \u00b7 '))})}
 $('of').onsubmit=async function(e){e.preventDefault();var b=this.querySelector('button');b.disabled=true;$('o-status').textContent='Placing your order...';
-  try{var size=$('o-size').value,cost={Small:10,Medium:20,Large:40}[size];
-    if(!(me&&!me.boss)&&visitorMoney()<cost)throw Error('Not enough work money left.');
-    var r=await orderPublic('place',{name:$('o-name').value,item:$('o-item').value,note:$('o-note').value,size:size});
-    if(r.worker)await loadBank();else localStorage.setItem('psc_wallet',String(visitorMoney()-r.price));wallet();$('o-code').textContent=r.tracking;$('o-done').hidden=false;$('of').reset();$('o-status').textContent='Paid '+r.price+' work money. Order placed.'}catch(x){$('o-status').textContent=x.message}b.disabled=false};
+  try{var size=$('o-size').value,cost={Small:10,Medium:20,Large:40}[size],pick=$('o-card').value,m=cardMoney(),i=+pick-1;
+    if(pick!=='work'&&m[i]<cost)throw Error('Not enough money on that card.');
+    var r=await orderPublic('place',{name:$('o-name').value,item:$('o-item').value,note:$('o-note').value,size:size,card:pick});
+    if(pick==='work')await loadBank();else{m[i]-=r.price;localStorage.setItem('psc_cards',JSON.stringify(m))}wallet();
+    $('o-code').textContent=r.tracking;$('o-done').hidden=false;$('of').reset();$('o-status').textContent='Paid '+paid(r)+'. Order placed.'}catch(x){$('o-status').textContent=x.message}b.disabled=false};
 async function track(){
   $('t-status').textContent='Looking...';$('t-result').replaceChildren();
   try{var o=await orderPublic('track',{tracking:$('t-code').value});$('t-status').textContent='';
-    $('t-result').replaceChildren.apply($('t-result'),[el('h2',o.status),el('p',o.item+(o.location?' \u00b7 Now at: '+o.location:'')),el('p','Paid: '+o.price+' work money','note')].concat(steps(o.history)))}
+    $('t-result').replaceChildren.apply($('t-result'),[el('h2',o.status),el('p',o.item+(o.location?' \u00b7 Now at: '+o.location:'')),el('p',o.status==='Delivered'?'Delivered':o.status==='Canceled'?'Order canceled':o.eta?'Get it by '+day(o.eta):'Delivery day coming soon'),el('p','Paid: '+paid(o),'note')].concat(steps(o.history)))}
   catch(x){$('t-status').textContent=x.message}}
 $('tf').onsubmit=function(e){e.preventDefault();track()};
 $('o-go').onclick=function(){$('t-code').value=$('o-code').textContent;location.hash='#track';track()};
@@ -238,18 +239,25 @@ async function loadOrders(force){
   var box=$('orders'),sig=JSON.stringify(list);if(!me||(!force&&sig===lastOrders)||box.contains(document.activeElement))return;
   if(!force&&Array.prototype.some.call(box.querySelectorAll('[data-dirty]'),Boolean))return;lastOrders=sig;
   box.replaceChildren.apply(box,list.length?list.map(function(o){
-    var d=el('section',null,'card'),f=el('form'),st=el('select'),it=el('input'),lo=el('input'),msg=el('input'),note=el('p',null,'note');
-    STATUSES.forEach(function(s){var x=el('option',s);x.value=s;st.append(x)});st.value=o.status;it.value=o.item;it.maxLength=200;it.required=true;lo.value=o.location;lo.maxLength=100;msg.maxLength=300;msg.placeholder='Example: Your package left our hub';
-    var save=el('button','Save update','btn');f.append(field('Status',st),field('Item',it),field('Package location',lo),field('Update for the customer',msg),save,note);
+    var d=el('section',null,'card'),f=el('form'),st=el('select'),it=el('input'),lo=el('input'),eta=el('input'),msg=el('input'),note=el('p',null,'note');
+    STATUSES.forEach(function(s){var x=el('option',s);x.value=s;st.append(x)});st.value=o.status;it.value=o.item;it.maxLength=200;it.required=true;lo.value=o.location;eta.type='date';eta.value=o.eta||'';lo.maxLength=100;msg.maxLength=300;msg.placeholder='Example: Your package left our hub';
+    var save=el('button','Save update','btn');f.append(field('Status',st),field('Item',it),field('Package location',lo),field('Delivery day',eta),field('Update for the customer',msg),save,note);
     f.oninput=function(){f.dataset.dirty='1'};
-    f.onsubmit=async function(e){e.preventDefault();try{await orderStaff('update',{tracking:o.tracking,status:st.value,item:it.value,location:lo.value,message:msg.value});delete f.dataset.dirty;document.activeElement.blur();await loadOrders(true)}catch(x){note.textContent=x.message}};
-    d.append(el('h2',o.tracking),el('p',o.name+' \u00b7 ordered '+when(o.created_at)+' \u00b7 paid '+o.price+' work money'));if(o.note)d.append(el('p','Note: '+o.note,'note'));
+    f.onsubmit=async function(e){e.preventDefault();try{await orderStaff('update',{tracking:o.tracking,status:st.value,item:it.value,location:lo.value,eta:eta.value,message:msg.value});delete f.dataset.dirty;document.activeElement.blur();await loadOrders(true)}catch(x){note.textContent=x.message}};
+    d.append(el('h2',o.tracking),el('p',o.name+' \u00b7 ordered '+when(o.created_at)+' \u00b7 paid '+paid(o)));if(o.note)d.append(el('p','Note: '+o.note,'note'));
     d.append(f);steps(o.history).forEach(function(r){d.append(r)});
     if(me.boss)d.append(btn('Delete order',async function(){if(confirm('Delete '+o.tracking+'?')){await orderStaff('delete',{tracking:o.tracking});await loadOrders(true)}},'btn red'));
     return d}):[el('section','No orders yet.','card')])}
 var bankData=null;
-function visitorMoney(){var v=localStorage.getItem('psc_wallet');return v===null?100:+v}
-function wallet(){$('o-wallet').textContent=me&&!me.boss&&bankData?'Your work money: '+bankData.balance:'You have '+visitorMoney()+' work money to spend.'}
+var CARDS=['Dove Card','Emerald Card','Rise Card','Achieve Card','Prestige Card'];
+function cardMoney(){var v;try{v=JSON.parse(localStorage.getItem('psc_cards'))}catch(e){}return Array.isArray(v)&&v.length===5?v:[25000,25000,25000,25000,25000]}
+function dollars(n){return '$'+Number(n).toLocaleString('en-US')}
+function wallet(){
+  var m=cardMoney(),sel=$('o-card'),keep=sel.value,worker=me&&!me.boss&&bankData;
+  var opts=CARDS.map(function(n,i){return [String(i+1),n+' ('+dollars(m[i])+')']});if(worker)opts.push(['work','Work money ('+bankData.balance+')']);
+  sel.replaceChildren.apply(sel,opts.map(function(o){var x=el('option',o[1]);x.value=o[0];return x}));if(keep)sel.value=keep;if(!sel.value)sel.value='1';
+  $('cards').replaceChildren.apply($('cards'),CARDS.map(function(n,i){var c=el('div',null,'pcard');c.append(el('b','PSC '+n),el('span',dollars(m[i])),el('small','PRACTICE MONEY \u00b7 CARD '+(i+1)+' OF 5'));return c}))}
+function paid(o){return o.paid_by==='Work money'?o.price+' work money':CARDS.indexOf(o.paid_by)>=0?dollars(o.price)+' with '+o.paid_by:o.price+''}
 async function bank(op,a){var t=await token();if(!t)throw Error('Sign in first.');return post('/rest/v1/rpc/psc_bank',{op:op,a:a||{}},t)}
 async function loadBank(){
   if(!me){wallet();return}var d;try{d=await bank('me')}catch(e){return}if(!me)return;bankData=d;wallet();
