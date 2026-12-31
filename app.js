@@ -168,7 +168,7 @@ async function seats(){
 function open(s){
   picked=s;$('seatbox').hidden=false;$('seat-title').textContent='Seat '+s.seat+' ('+idOf(s.seat)+')'+(s.name?': '+s.name:'');
   $('name-row').hidden=$('adult-row').hidden=!!s.name;$('seat-remove').hidden=!s.name;$('seat-save').textContent=s.name?'Set new password':'Add worker';
-  $('seat-profile').hidden=!s.name;var t=team.filter(function(x){return x.seat===s.seat})[0];$('sd').value=t?t.dept:'Customer Service';$('sw').value=t?t.schedule:'';$('sn').value='';$('sp').value='';$('sa').checked=false;$('ss').textContent='';$('seatbox').scrollIntoView({behavior:'smooth'})}
+  $('seat-profile').hidden=!s.name;var t=team.filter(function(x){return x.seat===s.seat})[0];$('sd').value=t?t.dept:'Customer Service';$('sw').value=t?t.schedule:'';$('sn').value='';$('sp').value='';$('ss').textContent='';$('seatbox').scrollIntoView({behavior:'smooth'})}
 async function profile(seat){await hq('profile',{seat:seat,dept:$('sd').value,schedule:$('sw').value});lastHq='';await loadHq()}
 $('seat-profile').onclick=async function(){if(!picked||!picked.name)return;try{await profile(picked.seat);$('ss').textContent='Department and schedule saved.'}catch(e){$('ss').textContent=e.message}};
 async function seatDo(body,done){
@@ -177,7 +177,6 @@ async function seatDo(body,done){
 $('sf').onsubmit=async function(e){
   e.preventDefault();if(!picked)return;
   if(picked.name)return seatDo({mode:'reset',seat:picked.seat,password:$('sp').value},'New password saved. Give it to them in private.');
-  if(!$('sa').checked){$('ss').textContent='Check the 18 or older box first.';return}
   var name=$('sn').value.trim(),seat=picked.seat;
   await seatDo({mode:'add',seat:seat,name:name,password:$('sp').value,adult:true},name+' added. Give them the password in private.');
   if($('ss').textContent.indexOf(name+' added')===0){picked={seat:seat,name:name};try{await profile(seat)}catch(x){}$('seat-profile').hidden=false;$('name-row').hidden=$('adult-row').hidden=true;$('seat-remove').hidden=false;$('seat-save').textContent='Set new password';$('seat-title').textContent='Seat '+seat+': '+name}};
@@ -221,7 +220,7 @@ send($('af'),function(){return hq('post',{kind:'assignment',seat:$('a-seat').val
 Array.prototype.forEach.call(document.querySelectorAll('form.post'),function(f){send(f,function(){var d=f.querySelector('.pd');return hq('post',{kind:f.dataset.k,title:f.querySelector('.pt').value,body:f.querySelector('.pb').value,due:d?d.value:''})},function(){f.reset()})});
 send($('cf'),function(){return hq('contact',{phone:$('e-phone').value,email:$('e-email').value,office:$('e-office').value})},pub);
 $('apply').onsubmit=async function(e){e.preventDefault();$('ap-status').textContent='Sending...';try{var answers=Array.prototype.map.call($('apply').querySelectorAll('[data-q]'),function(x){return [x.dataset.q,x.tagName==='FIELDSET'?Array.prototype.filter.call(x.querySelectorAll('input'),function(c){return c.checked}).map(function(c){return c.value}).join(', '):x.value.trim()]});
-    await pubCall('apply',{name:$('ap-name').value,contact:$('ap-contact').value,answers:answers,adult:$('ap-adult').checked});$('apply').reset();$('ap-status').textContent='Application sent.'}catch(x){$('ap-status').textContent=x.message}};
+    await pubCall('apply',{name:$('ap-name').value,contact:$('ap-contact').value,answers:answers,adult:true});$('apply').reset();$('ap-status').textContent='Application sent.'}catch(x){$('ap-status').textContent=x.message}};
 $('clock').onclick=async function(){try{await hq('clock');lastHq='';await loadHq();await loadBank()}catch(e){$('clockstate').textContent=e.message}};
 $('mb').onclick=function(){this.setAttribute('aria-expanded',$('menu').classList.toggle('open'))};
 var STATUSES=['Order received','Being packed','Shipped','Out for delivery','Delivered','Delayed','Canceled'],lastOrders='';
